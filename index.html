@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Controle Financeiro</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+<style>
+body{
+font-family:'Inter',sans-serif;
+background:#0b1220;
+color:#e6edf3;
+padding:16px;
+}
+
+h1{
+text-align:center;
+margin-bottom:20px;
+}
+
+.card{
+background:#121a2b;
+padding:16px;
+border-radius:14px;
+margin-bottom:16px;
+box-shadow:0 5px 15px rgba(0,0,0,.3);
+}
+
+input,select,button{
+width:100%;
+padding:10px;
+margin-bottom:8px;
+border-radius:8px;
+border:none;
+font-size:14px;
+}
+
+button{
+background:#3da9fc;
+color:white;
+font-weight:600;
+cursor:pointer;
+}
+
+button:hover{opacity:.85;}
+
+.btnDanger{background:#ff5d73;}
+.btnSuccess{background:#2ecc71;}
+
+.valor{color:#3da9fc;font-weight:700;}
+.small{font-size:13px;color:#8b949e;}
+.dividaItem{
+background:#0f1626;
+padding:10px;
+border-radius:10px;
+margin-bottom:8px;
+}
+</style>
+</head>
+<body>
+
+<h1>Controle Financeiro</h1>
+
+<div class="card">
+<strong>Saldo:</strong> <span class="valor" id="saldo"></span><br>
+<strong>Total Dívidas:</strong> <span class="valor" id="totalDividas"></span><br>
+<strong>Meta Mensal:</strong> <span class="valor" id="meta"></span><br>
+<strong>Falta Gerar:</strong> <span class="valor" id="falta"></span>
+</div>
+
+<div class="card">
+<h3>Editar Saldo</h3>
+<input type="number" id="editarSaldo" placeholder="Novo saldo">
+<button onclick="alterarSaldo()">Atualizar Saldo</button>
+</div>
+
+<div class="card">
+<h3>Dívidas</h3>
+<div id="listaDividas"></div>
+
+<input id="nomeDivida" placeholder="Nome da dívida">
+<input id="valorDivida" type="number" placeholder="Valor">
+<select id="prioridadeDivida">
+<option value="1">1 - Máxima</option>
+<option value="2">2</option>
+<option value="3">3</option>
+<option value="4">4</option>
+</select>
+
+<button onclick="adicionarDivida()">Adicionar Dívida</button>
+</div>
+
+<div class="card">
+<h3>Fluxo Diário</h3>
+
+<input type="number" id="novaReceita" placeholder="Nova Receita">
+<button class="btnSuccess" onclick="adicionarReceita()">Adicionar Receita</button>
+
+<input type="number" id="novoGasto" placeholder="Pequeno Gasto">
+<button class="btnDanger" onclick="adicionarGasto()">Adicionar Gasto</button>
+
+</div>
+
+<script>
+
+let estado = JSON.parse(localStorage.getItem("controleFinanceiro"))
+
+if(!estado){
+estado={}
+}
+
+if(typeof estado.saldo !== "number"){
+estado.saldo = 112.72
+}
+
+if(typeof estado.fixos !== "number"){
+estado.fixos = 3330
+}
+
+if(!Array.isArray(estado.dividas)){
+estado.dividas = []
+} 
+
+function salvar(){
+localStorage.setItem("controleFinanceiro",JSON.stringify(estado))
+}
+
+function totalDividas(){
+return estado.dividas.reduce((t,d)=>t+d.valor,0)
+}
+
+function calcularMeta(){
+return estado.fixos + (totalDividas()/2)
+}
+
+function atualizar(){
+document.getElementById("saldo").innerText="R$ "+estado.saldo.toFixed(2)
+document.getElementById("totalDividas").innerText="R$ "+totalDividas().toFixed(2)
+
+const meta=calcularMeta()
+document.getElementById("meta").innerText="R$ "+meta.toFixed(2)
+
+const falta=meta-estado.saldo
+document.getElementById("falta").innerText="R$ "+(falta>0?falta:0).toFixed(2)
+
+renderDividas()
+salvar()
+}
+
+function renderDividas(){
+const lista=document.getElementById("listaDividas")
+lista.innerHTML=""
+
+const ordenadas=[...estado.dividas].sort((a,b)=>a.prioridade-b.prioridade)
+
+ordenadas.forEach((d)=>{
+lista.innerHTML+=`
+<div class="dividaItem">
+<strong>${d.nome}</strong><br>
+R$ ${d.valor.toFixed(2)}<br>
+Prioridade: ${d.prioridade}<br>
+<button class="btnDanger" onclick="removerDivida('${d.id}')">Excluir</button>
+</div>`
+})
+}
+
+function adicionarDivida(){
+const nome=document.getElementById("nomeDivida").value.trim()
+const valor=parseFloat(document.getElementById("valorDivida").value)
+const prioridade=parseInt(document.getElementById("prioridadeDivida").value)
+
+if(!nome || isNaN(valor)) return
+
+estado.dividas.push({
+id:Date.now().toString(),
+nome,
+valor,
+prioridade
+})
+
+document.getElementById("nomeDivida").value=""
+document.getElementById("valorDivida").value=""
+
+atualizar()
+}
+
+function removerDivida(id){
+estado.dividas=estado.dividas.filter(d=>d.id!==id)
+atualizar()
+}
+
+function alterarSaldo(){
+const novo=parseFloat(document.getElementById("editarSaldo").value)
+if(isNaN(novo)) return
+estado.saldo=novo
+document.getElementById("editarSaldo").value=""
+atualizar()
+}
+
+function adicionarReceita(){
+const valor=parseFloat(document.getElementById("novaReceita").value)
+if(isNaN(valor)) return
+estado.saldo+=valor
+document.getElementById("novaReceita").value=""
+atualizar()
+}
+
+function adicionarGasto(){
+const valor=parseFloat(document.getElementById("novoGasto").value)
+if(isNaN(valor)) return
+estado.saldo-=valor
+document.getElementById("novoGasto").value=""
+atualizar()
+}
+
+atualizar()
+
+</script>
+
+</body>
+</html>
